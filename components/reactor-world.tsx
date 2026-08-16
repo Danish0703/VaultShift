@@ -6,7 +6,7 @@ import {
   HappyOysterVideo,
   useHappyOyster,
 } from "@reactor-models/happy-oyster/react";
-import { ArrowRight, ArrowUpRight, CheckCircle2, LoaderCircle, Play, Radio, RefreshCw, Sparkles, X } from "lucide-react";
+import { ArrowRight, ArrowUpRight, LoaderCircle, Play, Radio, RefreshCw, Sparkles, X } from "lucide-react";
 
 type ReactorWorldProps = {
   prompt: string;
@@ -26,55 +26,25 @@ async function fetchReactorToken(): Promise<string> {
 
 function WorldController({ prompt, onClose }: ReactorWorldProps) {
   const { createWorld, disconnect, startTravel, endTravelSession, phase, worldState, connect } = useHappyOyster();
-  const [internalStatus, setInternalStatus] = useState<"building" | "ready" | "traveling" | null>(null);
+  const [internalStatus, setInternalStatus] = useState<"building" | "traveling" | null>(null);
   const [error, setError] = useState("");
   const [worldTurnIndex, setWorldTurnIndex] = useState(1);
-  const [isPreGenAttempted, setIsPreGenAttempted] = useState(false);
+  const [isAdvancing, setIsAdvancing] = useState(false);
 
   useEffect(() => {
     if (phase === "failed") {
       setError("Reactor connection failed. Please check your network or API key.");
       setInternalStatus(null);
+      setIsAdvancing(false);
     }
   }, [phase]);
 
-  // 1. Auto Pre-Build World 1 in the background as soon as session connects!
-  useEffect(() => {
-    if (
-      (phase === "connected" || worldState?.phase === "no_world") &&
-      !isPreGenAttempted &&
-      internalStatus === null
-    ) {
-      setIsPreGenAttempted(true);
-      void preBuildInitialWorld();
-    }
-  }, [phase, worldState?.phase, isPreGenAttempted, internalStatus]);
-
-  async function preBuildInitialWorld() {
-    setInternalStatus("building");
-    setError("");
-
-    try {
-      await createWorld({
-        prompt,
-        resolution: "480p",
-        layout: "Stable",
-        narrative: "Dramatic",
-      });
-      setInternalStatus("ready");
-    } catch (reason) {
-      setInternalStatus(null);
-      // If pre-build fails, user can manually click launch
-    }
-  }
-
   async function launchWorld() {
     setError("");
+    setInternalStatus("building");
 
     try {
-      // If not already ready, build it now
-      if (worldState?.phase !== "ready" && internalStatus !== "ready") {
-        setInternalStatus("building");
+      if (worldState?.phase !== "ready") {
         await createWorld({
           prompt,
           resolution: "480p",
@@ -91,15 +61,22 @@ function WorldController({ prompt, onClose }: ReactorWorldProps) {
   }
 
   async function handleAdvanceToNextWorld() {
+    if (isAdvancing) return;
+    setIsAdvancing(true);
+
     const nextTurn = worldTurnIndex + 1;
     setError("");
     setInternalStatus("building");
 
     try {
+      // Safely end current stream
       await endTravelSession();
       setWorldTurnIndex(nextTurn);
 
-      const nextPrompt = `${prompt} [PHASE ${nextTurn}]: Intruder advances deeper into museum vault. Security threat level escalated. Guard units tightening patrol geometry. Cinematic high suspense.`;
+      // Brief delay to allow session data channel to stabilize before creating next world
+      await new Promise((resolve) => setTimeout(resolve, 300));
+
+      const nextPrompt = `${prompt} [WORLD ${nextTurn}]: Intruder advances deeper into museum vault. Security threat level escalated. Guard units tightening patrol geometry. Cinematic high suspense.`;
 
       await createWorld({
         prompt: nextPrompt,
@@ -113,6 +90,8 @@ function WorldController({ prompt, onClose }: ReactorWorldProps) {
     } catch (reason) {
       setInternalStatus(null);
       setError(reason instanceof Error ? reason.message : `Could not generate World ${nextTurn}.`);
+    } finally {
+      setIsAdvancing(false);
     }
   }
 
@@ -125,8 +104,8 @@ function WorldController({ prompt, onClose }: ReactorWorldProps) {
   const isBuilding =
     worldState?.phase === "creating" ||
     worldState?.phase === "building" ||
-    internalStatus === "building";
-  const isReady = worldState?.phase === "ready" || internalStatus === "ready";
+    internalStatus === "building" ||
+    isAdvancing;
   const isTraveling =
     phase === "streaming" ||
     phase === "starting_stream" ||
@@ -139,13 +118,13 @@ function WorldController({ prompt, onClose }: ReactorWorldProps) {
       <div className="reactor-stream-header">
         <div>
           <span className="eyebrow">REACTOR × HAPPY OYSTER PIPELINE</span>
-          <strong>WORLD {String(worldTurnIndex).padStart(2, "0")} STREAMING</strong>
+          <strong>WORLD {String(worldTurnIndex).padStart(2, "0")}</strong>
         </div>
 
         <div className="pipeline-pills">
           <span className="pipeline-pill">
             <Sparkles size={12} />
-            PRE-FETCH PIPELINE ACTIVE
+            MULTI-WORLD PIPELINE
           </span>
           <button type="button" className="reactor-close" onClick={closeWorld} aria-label="Close live world">
             <X size={17} />
@@ -160,12 +139,18 @@ function WorldController({ prompt, onClose }: ReactorWorldProps) {
           <div className="traveling-hud-bar">
             <div className="hud-status">
               <span className="live-dot pulse" />
-              <strong>WORLD {worldTurnIndex} LIVE</strong>
-              <small>Streaming 3D world model</small>
+              <strong>WORLD {worldTurnIndex} LIVE STREAM</strong>
+              <small>Interactive 3D model active</small>
             </div>
-            <button type="button" className="next-world-btn" onClick={handleAdvanceToNextWorld}>
-              ADVANCE TO WORLD {worldTurnIndex + 1}
-              <ArrowRight size={14} />
+            <button
+              type="button"
+              className="next-world-btn"
+              onClick={handleAdvanceToNextWorld}
+              disabled={isAdvancing}
+            >
+              {isAdvancing ? <LoaderCircle className="spin" size={13} /> : null}
+              {isAdvancing ? `BUILDING WORLD ${worldTurnIndex + 1}...` : `ADVANCE TO WORLD ${worldTurnIndex + 1}`}
+              {isAdvancing ? null : <ArrowRight size={14} />}
             </button>
           </div>
         ) : null}
@@ -185,11 +170,11 @@ function WorldController({ prompt, onClose }: ReactorWorldProps) {
               </>
             ) : isBuilding ? (
               <>
-                <strong>PRE-BUILDING WORLD {worldTurnIndex} IN BACKGROUND</strong>
-                <p>Happy Oyster is rendering this world ahead of time for instant playback…</p>
+                <strong>GENERATING WORLD {worldTurnIndex}</strong>
+                <p>Happy Oyster is rendering this world based on your current heist state…</p>
                 <button type="button" disabled>
                   <LoaderCircle className="spin" size={16} />
-                  PRE-GENERATING WORLD {worldTurnIndex}
+                  GENERATING WORLD {worldTurnIndex}
                 </button>
               </>
             ) : isFailed ? (
@@ -201,27 +186,13 @@ function WorldController({ prompt, onClose }: ReactorWorldProps) {
                   RETRY CONNECTION
                 </button>
               </>
-            ) : isReady ? (
-              <>
-                <div className="ready-badge">
-                  <CheckCircle2 size={15} />
-                  <span>WORLD {worldTurnIndex} PRE-WARMED & READY</span>
-                </div>
-                <strong>WORLD {worldTurnIndex} IS READY FOR INSTANT PLAY</strong>
-                <p>The background pipeline has pre-generated this museum state.</p>
-                <button type="button" className="launch-ready-btn" onClick={launchWorld}>
-                  <Play size={16} />
-                  START WORLD {worldTurnIndex} STREAM
-                  <ArrowUpRight size={16} />
-                </button>
-              </>
             ) : (
               <>
-                <strong>WORLD {worldTurnIndex} PIPELINE READY</strong>
-                <p>Generate world model for this heist turn.</p>
-                <button type="button" onClick={launchWorld}>
+                <strong>WORLD {worldTurnIndex} READY TO GENERATE</strong>
+                <p>Click below to generate and stream world {worldTurnIndex} in real time.</p>
+                <button type="button" className="launch-ready-btn" onClick={launchWorld}>
                   <Play size={16} />
-                  GENERATE LIVE WORLD {worldTurnIndex}
+                  GENERATE & STREAM WORLD {worldTurnIndex}
                   <ArrowUpRight size={16} />
                 </button>
                 {error ? <small className="reactor-error">{error}</small> : null}
