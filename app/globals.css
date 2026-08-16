@@ -1600,6 +1600,111 @@ button:focus-visible {
   border-color: rgba(113, 241, 234, 0.55);
 }
 
+.pipeline-pills {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.pipeline-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 9px;
+  color: var(--cyan);
+  border: 1px solid rgba(113, 241, 234, 0.35);
+  border-radius: 20px;
+  background: rgba(113, 241, 234, 0.08);
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+}
+
+.traveling-hud-bar {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  left: 14px;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 14px;
+  border: 1px solid rgba(113, 241, 234, 0.3);
+  border-radius: 12px;
+  background: rgba(4, 16, 20, 0.85);
+  backdrop-filter: blur(12px);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.4);
+}
+
+.hud-status {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.hud-status strong {
+  color: #e5fbf7;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+}
+
+.hud-status small {
+  color: #70918c;
+  font-size: 9px;
+}
+
+.next-world-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  cursor: pointer;
+  color: #0b1a1c;
+  border: none;
+  border-radius: 7px;
+  background: var(--cyan);
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  transition: transform 160ms ease, filter 160ms ease;
+}
+
+.next-world-btn:hover {
+  transform: translateY(-1px);
+  filter: brightness(1.15);
+}
+
+.ready-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 8px;
+  padding: 4px 10px;
+  color: var(--cyan);
+  border: 1px solid rgba(113, 241, 234, 0.35);
+  border-radius: 20px;
+  background: rgba(113, 241, 234, 0.1);
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+}
+
+.launch-ready-btn {
+  min-height: 42px !important;
+  margin-top: 16px !important;
+  padding: 0 18px !important;
+  border-color: var(--cyan) !important;
+  background: rgba(113, 241, 234, 0.18) !important;
+  box-shadow: 0 0 20px rgba(113, 241, 234, 0.2) !important;
+}
+
+.launch-ready-btn:hover {
+  background: rgba(113, 241, 234, 0.28) !important;
+  transform: translateY(-2px) !important;
+}
+
 .reactor-video-wrap {
   position: relative;
   min-height: 465px;
