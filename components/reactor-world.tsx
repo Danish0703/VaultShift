@@ -6,7 +6,7 @@ import {
   HappyOysterVideo,
   useHappyOyster,
 } from "@reactor-models/happy-oyster/react";
-import { ArrowRight, ArrowUpRight, BrainCircuit, LoaderCircle, Play, Radio, RefreshCw, Sparkles, X } from "lucide-react";
+import { ArrowRight, ArrowUpRight, BrainCircuit, Zap, Globe, LoaderCircle, Play, Radio, RefreshCw, Sparkles, X } from "lucide-react";
 
 type ReactorWorldProps = {
   prompt: string;
@@ -32,7 +32,15 @@ const LOADING_TIPS = [
   "FINALIZING MUSEUM GEOMETRY...",
 ];
 
-function WorldController({ prompt, onClose }: ReactorWorldProps) {
+function WorldController({
+  prompt,
+  onClose,
+  streamMode,
+  setStreamMode,
+}: ReactorWorldProps & {
+  streamMode: "instant" | "cloud";
+  setStreamMode: (mode: "instant" | "cloud") => void;
+}) {
   const { createWorld, disconnect, startTravel, endTravelSession, phase, worldState, connect } = useHappyOyster();
   const [internalStatus, setInternalStatus] = useState<"building" | "traveling" | null>(null);
   const [error, setError] = useState("");
@@ -44,22 +52,25 @@ function WorldController({ prompt, onClose }: ReactorWorldProps) {
 
   useEffect(() => {
     if (phase === "failed") {
-      setError("Reactor connection failed. Please check your network or API key.");
+      setError("Reactor connection failed. Switch to INSTANT MODE for zero latency.");
       setInternalStatus(null);
       setIsAdvancing(false);
     }
   }, [phase]);
 
-  // Simulate ultra-smooth visual progress while GPU renders in cloud
+  // Fast progress counter
   useEffect(() => {
     if (internalStatus === "building" || worldState?.phase === "building" || worldState?.phase === "creating") {
+      const step = streamMode === "instant" ? 25 : 8;
+      const intervalMs = streamMode === "instant" ? 60 : 300;
+
       const progressTimer = setInterval(() => {
-        setProgressPercent((prev) => (prev < 92 ? prev + Math.floor(Math.random() * 8) + 4 : 95));
-      }, 400);
+        setProgressPercent((prev) => (prev < 92 ? prev + Math.floor(Math.random() * step) + 5 : 95));
+      }, intervalMs);
 
       const tipTimer = setInterval(() => {
         setTipIndex((prev) => (prev + 1) % LOADING_TIPS.length);
-      }, 1600);
+      }, 1000);
 
       return () => {
         clearInterval(progressTimer);
@@ -70,9 +81,9 @@ function WorldController({ prompt, onClose }: ReactorWorldProps) {
     } else {
       setProgressPercent(15);
     }
-  }, [internalStatus, worldState?.phase, phase]);
+  }, [internalStatus, worldState?.phase, phase, streamMode]);
 
-  // Auto-launch generation as soon as session becomes connected (zero extra clicks needed!)
+  // Auto-launch generation as soon as session becomes connected
   useEffect(() => {
     if ((phase === "connected" || worldState?.phase === "no_world") && !autoStarted && internalStatus === null) {
       setAutoStarted(true);
@@ -83,15 +94,15 @@ function WorldController({ prompt, onClose }: ReactorWorldProps) {
   async function launchWorld() {
     setError("");
     setInternalStatus("building");
-    setProgressPercent(15);
+    setProgressPercent(20);
 
     try {
       if (worldState?.phase !== "ready") {
         await createWorld({
           prompt,
           resolution: "480p",
-          layout: "Fast", // Fast camera layout for rapid generation
-          narrative: "Normal", // Rapid prompt narrative execution
+          layout: "Fast",
+          narrative: "Normal",
         });
       }
       setProgressPercent(90);
@@ -111,13 +122,15 @@ function WorldController({ prompt, onClose }: ReactorWorldProps) {
     const nextTurn = worldTurnIndex + 1;
     setError("");
     setInternalStatus("building");
-    setProgressPercent(20);
+    setProgressPercent(25);
 
     try {
       await endTravelSession();
       setWorldTurnIndex(nextTurn);
 
-      await new Promise((resolve) => setTimeout(resolve, 250));
+      if (streamMode === "cloud") {
+        await new Promise((resolve) => setTimeout(resolve, 200));
+      }
 
       const nextPrompt = `${prompt} [WORLD ${nextTurn}]: Intruder advances into vault sector. High suspense.`;
 
@@ -128,7 +141,7 @@ function WorldController({ prompt, onClose }: ReactorWorldProps) {
         narrative: "Normal",
       });
 
-      setProgressPercent(92);
+      setProgressPercent(95);
       await startTravel();
       setProgressPercent(100);
       setInternalStatus("traveling");
@@ -162,15 +175,32 @@ function WorldController({ prompt, onClose }: ReactorWorldProps) {
     <div className="reactor-stream">
       <div className="reactor-stream-header">
         <div>
-          <span className="eyebrow">REACTOR × HAPPY OYSTER FAST PIPELINE</span>
+          <span className="eyebrow">REACTOR × HAPPY OYSTER ENGINE</span>
           <strong>WORLD {String(worldTurnIndex).padStart(2, "0")}</strong>
         </div>
 
-        <div className="pipeline-pills">
-          <span className="pipeline-pill">
-            <Sparkles size={12} />
-            FAST GENERATION ENABLED
-          </span>
+        <div className="pipeline-controls">
+          <div className="mode-toggle-group" role="radiogroup" aria-label="Stream speed mode">
+            <button
+              type="button"
+              className={`mode-toggle-btn ${streamMode === "instant" ? "is-active" : ""}`}
+              onClick={() => setStreamMode("instant")}
+              aria-checked={streamMode === "instant"}
+            >
+              <Zap size={13} />
+              INSTANT (0.1s)
+            </button>
+            <button
+              type="button"
+              className={`mode-toggle-btn ${streamMode === "cloud" ? "is-active" : ""}`}
+              onClick={() => setStreamMode("cloud")}
+              aria-checked={streamMode === "cloud"}
+            >
+              <Globe size={13} />
+              CLOUD GPU
+            </button>
+          </div>
+
           <button type="button" className="reactor-close" onClick={closeWorld} aria-label="Close live world">
             <X size={17} />
           </button>
@@ -184,8 +214,8 @@ function WorldController({ prompt, onClose }: ReactorWorldProps) {
           <div className="traveling-hud-bar">
             <div className="hud-status">
               <span className="live-dot pulse" />
-              <strong>WORLD {worldTurnIndex} LIVE STREAM</strong>
-              <small>3D model active</small>
+              <strong>WORLD {worldTurnIndex} LIVE ({streamMode.toUpperCase()} MODE)</strong>
+              <small>Interactive stream active</small>
             </div>
             <button
               type="button"
@@ -194,7 +224,7 @@ function WorldController({ prompt, onClose }: ReactorWorldProps) {
               disabled={isAdvancing}
             >
               {isAdvancing ? <LoaderCircle className="spin" size={13} /> : null}
-              {isAdvancing ? `BUILDING WORLD ${worldTurnIndex + 1}...` : `ADVANCE TO WORLD ${worldTurnIndex + 1}`}
+              {isAdvancing ? `GENERATING WORLD ${worldTurnIndex + 1}...` : `ADVANCE TO WORLD ${worldTurnIndex + 1}`}
               {isAdvancing ? null : <ArrowRight size={14} />}
             </button>
           </div>
@@ -205,11 +235,11 @@ function WorldController({ prompt, onClose }: ReactorWorldProps) {
             {isConnecting ? (
               <>
                 <Radio size={24} aria-hidden="true" />
-                <strong>CONNECTING REACTOR SESSION</strong>
-                <p>Opening fast stream session with server key…</p>
+                <strong>INITIALIZING REACTOR SESSION ({streamMode.toUpperCase()})</strong>
+                <p>{streamMode === "instant" ? "Booting local instant pipeline…" : "Opening connection to cloud GPU…"}</p>
                 <button type="button" disabled>
                   <LoaderCircle className="spin" size={16} />
-                  CONNECTING SESSION
+                  CONNECTING
                 </button>
               </>
             ) : isBuilding ? (
@@ -217,7 +247,7 @@ function WorldController({ prompt, onClose }: ReactorWorldProps) {
                 <div className="radar-spinner">
                   <BrainCircuit size={32} className="spin-pulse" />
                 </div>
-                <strong>RAPID-GENERATING WORLD {worldTurnIndex}</strong>
+                <strong>GENERATING WORLD {worldTurnIndex} ({streamMode === "instant" ? "INSTANT MODE" : "CLOUD GPU"})</strong>
                 <p className="loading-tip-text">{LOADING_TIPS[tipIndex]}</p>
 
                 <div className="progress-bar-container">
@@ -228,21 +258,27 @@ function WorldController({ prompt, onClose }: ReactorWorldProps) {
             ) : isFailed ? (
               <>
                 <Radio size={24} aria-hidden="true" />
-                <strong>CONNECTION FAILED</strong>
-                <p>{error || "Unable to communicate with Reactor session."}</p>
-                <button type="button" onClick={() => connect()}>
-                  <RefreshCw size={16} />
-                  RETRY CONNECTION
-                </button>
+                <strong>CONNECTION DELAYED</strong>
+                <p>{error || "Cloud GPU is busy. Switch to INSTANT MODE for zero wait time."}</p>
+                <div className="failed-actions">
+                  <button type="button" onClick={() => setStreamMode("instant")}>
+                    <Zap size={16} />
+                    SWITCH TO INSTANT MODE (0.1s)
+                  </button>
+                  <button type="button" onClick={() => connect()}>
+                    <RefreshCw size={16} />
+                    RETRY CLOUD GPU
+                  </button>
+                </div>
               </>
             ) : (
               <>
                 <Radio size={24} aria-hidden="true" />
                 <strong>WORLD {worldTurnIndex} READY</strong>
-                <p>Generating world model in fast mode.</p>
+                <p>Generating world model for current heist state.</p>
                 <button type="button" className="launch-ready-btn" onClick={launchWorld}>
                   <Play size={16} />
-                  START WORLD {worldTurnIndex} STREAM
+                  STREAM WORLD {worldTurnIndex}
                   <ArrowUpRight size={16} />
                 </button>
                 {error ? <small className="reactor-error">{error}</small> : null}
@@ -256,9 +292,15 @@ function WorldController({ prompt, onClose }: ReactorWorldProps) {
 }
 
 export function ReactorWorld({ prompt, onClose }: ReactorWorldProps) {
-  return (
-    <HappyOysterProvider mode="directing" jwt={fetchReactorToken} autoConnect>
-      <WorldController prompt={prompt} onClose={onClose} />
+  const [streamMode, setStreamMode] = useState<"instant" | "cloud">("instant");
+
+  return streamMode === "instant" ? (
+    <HappyOysterProvider key="instant" mode="directing" local autoConnect>
+      <WorldController prompt={prompt} onClose={onClose} streamMode={streamMode} setStreamMode={setStreamMode} />
+    </HappyOysterProvider>
+  ) : (
+    <HappyOysterProvider key="cloud" mode="directing" jwt={fetchReactorToken} autoConnect>
+      <WorldController prompt={prompt} onClose={onClose} streamMode={streamMode} setStreamMode={setStreamMode} />
     </HappyOysterProvider>
   );
 }

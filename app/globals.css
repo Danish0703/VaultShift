@@ -1600,24 +1600,48 @@ button:focus-visible {
   border-color: rgba(113, 241, 234, 0.55);
 }
 
-.pipeline-pills {
+.pipeline-controls {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.mode-toggle-group {
+  display: flex;
+  align-items: center;
+  padding: 3px;
+  border: 1px solid rgba(113, 241, 234, 0.3);
+  border-radius: 20px;
+  background: rgba(4, 16, 20, 0.7);
+}
+
+.mode-toggle-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  cursor: pointer;
+  color: #70918c;
+  border: none;
+  border-radius: 16px;
+  background: transparent;
+  font-size: 8px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  transition: color 160ms ease, background 160ms ease;
+}
+
+.mode-toggle-btn.is-active {
+  color: #0b1a1c;
+  background: var(--cyan);
+  box-shadow: 0 0 12px rgba(113, 241, 234, 0.4);
+}
+
+.failed-actions {
   display: flex;
   align-items: center;
   gap: 10px;
-}
-
-.pipeline-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 4px 9px;
-  color: var(--cyan);
-  border: 1px solid rgba(113, 241, 234, 0.35);
-  border-radius: 20px;
-  background: rgba(113, 241, 234, 0.08);
-  font-size: 9px;
-  font-weight: 700;
-  letter-spacing: 0.06em;
+  margin-top: 12px;
 }
 
 .traveling-hud-bar {
