@@ -45,6 +45,8 @@ type ActionConfig = {
   hint: string;
   icon: LucideIcon;
   accent: "cyan" | "violet" | "gold" | "coral";
+  impact: string;
+  tradeoff: string;
 };
 
 type WorldMapState = {
@@ -111,30 +113,38 @@ const ACTIONS: ActionConfig[] = [
   {
     id: "sneak",
     label: "SNEAK",
-    hint: "Lower your signature",
+    hint: "Lower your security footprint",
     icon: Footprints,
     accent: "cyan",
+    impact: "-8% Threat",
+    tradeoff: "Patrol Tightens",
   },
   {
     id: "hack",
     label: "HACK",
-    hint: "Turn systems against themselves",
+    hint: "Turn cameras & locks against museum",
     icon: Network,
     accent: "violet",
+    impact: "-2 Cameras",
+    tradeoff: "Triggers Alarm",
   },
   {
     id: "distract",
     label: "DISTRACT",
-    hint: "Move the watch elsewhere",
+    hint: "Divert guard focus from target",
     icon: Volume2,
     accent: "gold",
+    impact: "-1 Guard",
+    tradeoff: "Laser Grid",
   },
   {
     id: "break",
     label: "BREAK",
-    hint: "Make a new way through",
+    hint: "Force open maintenance spine",
     icon: Wrench,
     accent: "coral",
+    impact: "Unlocks Spine",
+    tradeoff: "+19% Threat",
   },
 ];
 
@@ -751,6 +761,44 @@ function StatRow({
   );
 }
 
+function WorkflowBanner({ state }: { state: GameState }) {
+  const step1Complete = state.lastAction !== null;
+  const step2Complete = state.response !== null;
+  const step3Active = state.lastAction !== null;
+
+  return (
+    <div className="workflow-banner" aria-label="Heist interactive workflow guide">
+      <div className={`workflow-step ${!step1Complete ? "is-active" : "is-complete"}`}>
+        <span className="step-num">1</span>
+        <div>
+          <strong>CHOOSE TACTIC</strong>
+          <small>{step1Complete ? `Selected: ${state.lastAction?.toUpperCase()}` : "Pick Sneak, Hack, Distract, or Break"}</small>
+        </div>
+      </div>
+
+      <div className="workflow-arrow">→</div>
+
+      <div className={`workflow-step ${step1Complete && !step2Complete ? "is-active" : step2Complete ? "is-complete" : ""}`}>
+        <span className="step-num">2</span>
+        <div>
+          <strong>ADAPT BUILDING</strong>
+          <small>{step2Complete ? "Museum AI responded" : "Click 'ADAPT THE BUILDING'"}</small>
+        </div>
+      </div>
+
+      <div className="workflow-arrow">→</div>
+
+      <div className={`workflow-step ${step3Active ? "is-active" : ""}`}>
+        <span className="step-num">3</span>
+        <div>
+          <strong>REACTOR 3D WORLD</strong>
+          <small>Open live generated museum</small>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 function ActionButton({
   action,
   active,
@@ -772,14 +820,20 @@ function ActionButton({
       disabled={disabled}
       aria-pressed={active}
     >
-      <span className="action-icon" aria-hidden="true">
-        <Icon size={17} strokeWidth={1.8} />
-      </span>
-      <span className="action-copy">
-        <strong>{action.label}</strong>
-        <small>{action.hint}</small>
-      </span>
-      <ArrowUpRight size={14} className="action-arrow" aria-hidden="true" />
+      <div className="action-topline">
+        <span className="action-icon" aria-hidden="true">
+          <Icon size={17} strokeWidth={1.8} />
+        </span>
+        <span className="action-copy">
+          <strong>{action.label}</strong>
+          <small>{action.hint}</small>
+        </span>
+        <ArrowUpRight size={14} className="action-arrow" aria-hidden="true" />
+      </div>
+      <div className="action-tags">
+        <span className="action-tag action-tag--positive">{action.impact}</span>
+        <span className="action-tag action-tag--negative">{action.tradeoff}</span>
+      </div>
     </button>
   );
 }
@@ -1128,6 +1182,8 @@ export function HeistConsole() {
           <span>{state.phase === "adapting" ? "BUILDING THINKING" : "STATE SYNCHRONIZED"}</span>
         </div>
       </section>
+
+      <WorkflowBanner state={state} />
 
       <div className="console-grid">
         <aside className="panel memory-panel">

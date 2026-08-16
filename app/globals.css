@@ -1110,27 +1110,99 @@ button:focus-visible {
   border-color: rgba(113, 241, 234, 0.42);
 }
 
+.workflow-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 12px 0 16px;
+  padding: 12px 18px;
+  border: 1px solid rgba(113, 241, 234, 0.22);
+  border-radius: 12px;
+  background: linear-gradient(135deg, rgba(12, 34, 40, 0.65), rgba(4, 16, 20, 0.85));
+  backdrop-filter: blur(10px);
+}
+
+.workflow-step {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  opacity: 0.55;
+  transition: opacity 200ms ease, transform 200ms ease;
+}
+
+.workflow-step.is-active,
+.workflow-step.is-complete {
+  opacity: 1;
+}
+
+.workflow-step.is-active {
+  transform: scale(1.02);
+}
+
+.workflow-step .step-num {
+  display: grid;
+  flex: 0 0 auto;
+  width: 26px;
+  height: 26px;
+  place-items: center;
+  color: var(--cyan);
+  border: 1px solid rgba(113, 241, 234, 0.4);
+  border-radius: 50%;
+  background: rgba(113, 241, 234, 0.08);
+  font-size: 11px;
+  font-weight: 800;
+}
+
+.workflow-step.is-complete .step-num {
+  color: #0b1a1c;
+  border-color: var(--cyan);
+  background: var(--cyan);
+}
+
+.workflow-step strong {
+  display: block;
+  color: #e5fbf7;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+}
+
+.workflow-step small {
+  display: block;
+  color: #728f8a;
+  font-size: 9px;
+}
+
+.workflow-arrow {
+  color: rgba(113, 241, 234, 0.35);
+  font-size: 14px;
+  font-weight: 700;
+}
+
 .action-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px;
+  gap: 10px;
   margin-top: 15px;
 }
 
 .action-button {
   position: relative;
-  justify-content: flex-start;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
   gap: 8px;
   min-width: 0;
-  min-height: 58px;
-  padding: 8px;
+  min-height: 74px;
+  padding: 10px 11px;
   overflow: hidden;
   cursor: pointer;
   text-align: left;
-  border: 1px solid rgba(123, 171, 168, 0.17);
-  border-radius: 9px;
-  background: rgba(255, 255, 255, 0.025);
-  transition: transform 160ms ease, border-color 160ms ease, background 160ms ease;
+  border: 1px solid rgba(123, 171, 168, 0.2);
+  border-radius: 10px;
+  background: linear-gradient(145deg, rgba(255, 255, 255, 0.035), rgba(255, 255, 255, 0.01));
+  transition: transform 180ms cubic-bezier(0.16, 1, 0.3, 1), border-color 180ms ease, box-shadow 180ms ease;
 }
 
 .action-button::after {
@@ -1138,7 +1210,7 @@ button:focus-visible {
   top: 0;
   bottom: 0;
   left: 0;
-  width: 2px;
+  width: 3px;
   background: currentColor;
   content: "";
   opacity: 0;
@@ -1147,9 +1219,10 @@ button:focus-visible {
 
 .action-button:hover:not(:disabled),
 .action-button.is-active {
-  transform: translateY(-1px);
+  transform: translateY(-2px);
   border-color: currentColor;
-  background: rgba(255, 255, 255, 0.055);
+  background: rgba(255, 255, 255, 0.06);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3), 0 0 16px rgba(113, 241, 234, 0.08);
 }
 
 .action-button.is-active::after {
@@ -1177,15 +1250,22 @@ button:focus-visible {
   color: var(--coral);
 }
 
+.action-topline {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  width: 100%;
+}
+
 .action-icon {
   display: grid;
   flex: 0 0 auto;
-  width: 29px;
-  height: 29px;
+  width: 31px;
+  height: 31px;
   place-items: center;
   border: 1px solid currentColor;
-  border-radius: 7px;
-  background: rgba(255, 255, 255, 0.045);
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.05);
 }
 
 .action-copy {
@@ -1196,17 +1276,47 @@ button:focus-visible {
 
 .action-copy strong {
   color: #dbedea;
-  font-size: 9px;
+  font-size: 10px;
   font-weight: 800;
   letter-spacing: 0.08em;
 }
 
 .action-copy small {
   overflow: hidden;
-  color: #6f8682;
+  color: #728c87;
   font-size: 8px;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.action-tags {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 2px;
+}
+
+.action-tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 6px;
+  border-radius: 4px;
+  font-family: "Courier New", monospace;
+  font-size: 8px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+
+.action-tag--positive {
+  color: var(--cyan);
+  border: 1px solid rgba(113, 241, 234, 0.25);
+  background: rgba(113, 241, 234, 0.08);
+}
+
+.action-tag--negative {
+  color: #ff9e93;
+  border: 1px solid rgba(255, 125, 91, 0.25);
+  background: rgba(255, 125, 91, 0.08);
 }
 
 .action-arrow {
