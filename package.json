@@ -9,7 +9,7 @@
     "lint": "eslint ."
   },
   "dependencies": {
-    "@reactor-models/happy-oyster": "^0.3.0",
+    "@reactor-models/happy-oyster": "^0.2.1",
     "lucide-react": "^0.468.0",
     "next": "^16.1.1",
     "react": "^19.2.0",

@@ -73,9 +73,13 @@ function WorldController({ prompt, onClose }: ReactorWorldProps) {
     }
   }, [status, worldState?.phase, phase]);
 
-  // Auto-launch as soon as session connects
+  // Auto-launch once the Reactor session is fully connected
   useEffect(() => {
-    if ((phase === "connected" || worldState?.phase === "no_world") && !autoStarted && status === "idle") {
+    if (
+      !autoStarted &&
+      status === "idle" &&
+      (phase === "connected" || worldState?.phase === "no_world" || worldState?.phase === "ready")
+    ) {
       setAutoStarted(true);
       void launch();
     }
@@ -140,7 +144,7 @@ function WorldController({ prompt, onClose }: ReactorWorldProps) {
     onClose();
   }
 
-  const isConnecting = phase === "idle" || phase === "connecting";
+  const isConnecting = (phase === "idle" || phase === "connecting") && status === "idle";
   const isBuilding = status === "building" || isAdvancing ||
     worldState?.phase === "creating" || worldState?.phase === "building";
   const isTraveling = status === "traveling" ||
@@ -232,7 +236,7 @@ function WorldController({ prompt, onClose }: ReactorWorldProps) {
 
 export function ReactorWorld({ prompt, onClose }: ReactorWorldProps) {
   return (
-    <HappyOysterProvider mode="directing" local autoConnect>
+    <HappyOysterProvider mode="directing" jwt={fetchReactorToken} autoConnect>
       <WorldController prompt={prompt} onClose={onClose} />
     </HappyOysterProvider>
   );
