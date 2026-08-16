@@ -96,11 +96,11 @@ function WorldController({ prompt, onClose }: ReactorWorldProps) {
       if (worldState?.phase !== "ready") {
         await withTimeout(
           createWorld({ prompt, resolution: "480p", layout: "Fast", narrative: "Normal" }),
-          90_000, "World generation"
+          300_000, "World generation"
         );
       }
       setProgress(88);
-      await withTimeout(startTravel(), 90_000, "Stream start");
+      await withTimeout(startTravel(), 120_000, "Stream start");
       setProgress(100);
       setStatus("traveling");
     } catch (e) {
@@ -127,10 +127,10 @@ function WorldController({ prompt, onClose }: ReactorWorldProps) {
           layout: "Fast",
           narrative: "Normal",
         }),
-        90_000, "World generation"
+        300_000, "World generation"
       );
       setProgress(90);
-      await withTimeout(startTravel(), 90_000, "Stream start");
+      await withTimeout(startTravel(), 120_000, "Stream start");
       setProgress(100);
       setStatus("traveling");
     } catch (e) {
