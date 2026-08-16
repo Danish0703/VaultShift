@@ -395,7 +395,7 @@ function actionCopy(action: ActionKey) {
 function performAction(state: GameState, action: ActionKey): GameState {
   const copy = actionCopy(action);
   const actionMemory: MemoryEntry[] = copy.memories.map(([label, detail, tone], index) => ({
-    id: `${action}-${state.turn}-${index}`,
+    id: `${action}-${state.turn}-${index}-${state.memory.length}-${Math.random().toString(36).substring(2, 6)}`,
     label,
     detail,
     time: actionTime(state.turn, index),
@@ -1200,8 +1200,8 @@ export function HeistConsole() {
           </div>
 
           <ol className="memory-list">
-            {state.memory.slice(-7).map((entry) => (
-              <li className={`memory-entry memory-entry--${entry.tone}`} key={entry.id}>
+            {state.memory.slice(-7).map((entry, index) => (
+              <li className={`memory-entry memory-entry--${entry.tone}`} key={`${entry.id}-${index}`}>
                 <span className="memory-node" aria-hidden="true" />
                 <div>
                   <div className="memory-meta">
