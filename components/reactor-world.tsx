@@ -94,18 +94,15 @@ function WorldController({ prompt, onClose }: ReactorWorldProps) {
     setProgress(12);
     try {
       if (worldState?.phase !== "ready") {
-        await withTimeout(
-          createWorld({ prompt, resolution: "480p", layout: "Fast", narrative: "Normal" }),
-          300_000, "World generation"
-        );
+        await createWorld({ prompt, resolution: "480p", layout: "Fast", narrative: "Normal" });
       }
       setProgress(88);
-      await withTimeout(startTravel(), 120_000, "Stream start");
+      await startTravel();
       setProgress(100);
       setStatus("traveling");
     } catch (e) {
       setStatus("idle");
-      setError(e instanceof Error ? e.message : "Generation failed. Please retry.");
+      setError(e instanceof Error ? e.message : "Generation failed.");
     }
   }
 
@@ -120,22 +117,19 @@ function WorldController({ prompt, onClose }: ReactorWorldProps) {
       await endTravelSession();
       setWorldIndex(next);
       await new Promise((r) => setTimeout(r, 250));
-      await withTimeout(
-        createWorld({
-          prompt: `${prompt} [WORLD ${next}]: Intruder advances deeper. High suspense cinematic.`,
-          resolution: "480p",
-          layout: "Fast",
-          narrative: "Normal",
-        }),
-        300_000, "World generation"
-      );
+      await createWorld({
+        prompt: `${prompt} [WORLD ${next}]: Intruder advances deeper. High suspense cinematic.`,
+        resolution: "480p",
+        layout: "Fast",
+        narrative: "Normal",
+      });
       setProgress(90);
-      await withTimeout(startTravel(), 120_000, "Stream start");
+      await startTravel();
       setProgress(100);
       setStatus("traveling");
     } catch (e) {
       setStatus("idle");
-      setError(e instanceof Error ? e.message : `World ${next} failed. Please retry.`);
+      setError(e instanceof Error ? e.message : `World ${next} failed.`);
     } finally {
       setIsAdvancing(false);
     }
@@ -238,7 +232,7 @@ function WorldController({ prompt, onClose }: ReactorWorldProps) {
 
 export function ReactorWorld({ prompt, onClose }: ReactorWorldProps) {
   return (
-    <HappyOysterProvider mode="directing" jwt={fetchReactorToken} autoConnect>
+    <HappyOysterProvider mode="directing" local autoConnect>
       <WorldController prompt={prompt} onClose={onClose} />
     </HappyOysterProvider>
   );
