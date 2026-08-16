@@ -1805,6 +1805,56 @@ button:focus-visible {
   letter-spacing: 0.1em;
 }
 
+.progress-bar-fill--stuck {
+  background: linear-gradient(90deg, rgba(255, 193, 100, 0.5), #ffc164);
+  box-shadow: 0 0 12px rgba(255, 193, 100, 0.6);
+  animation: stuck-pulse 1.4s infinite ease-in-out;
+}
+
+@keyframes stuck-pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.55; }
+}
+
+.stuck-escape-banner {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  justify-content: center;
+  margin-top: 14px;
+  padding: 10px 14px;
+  border: 1px solid rgba(255, 193, 100, 0.4);
+  border-radius: 10px;
+  background: rgba(255, 170, 60, 0.07);
+  font-size: 9px;
+  font-weight: 700;
+  color: #ffc164;
+  letter-spacing: 0.06em;
+}
+
+.stuck-instant-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 12px;
+  cursor: pointer;
+  color: #0b1a1c;
+  border: none;
+  border-radius: 6px;
+  background: var(--cyan);
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  box-shadow: 0 0 16px rgba(113, 241, 234, 0.4);
+  transition: transform 160ms ease, filter 160ms ease;
+}
+
+.stuck-instant-btn:hover {
+  transform: translateY(-1px);
+  filter: brightness(1.15);
+}
+
 .reactor-video-wrap {
   position: relative;
   min-height: 465px;

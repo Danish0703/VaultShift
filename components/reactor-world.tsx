@@ -14,14 +14,19 @@ type ReactorWorldProps = {
 };
 
 async function fetchReactorToken(): Promise<string> {
-  const response = await fetch("/api/reactor-token", { method: "POST" });
-  const payload = (await response.json()) as { jwt?: string; error?: string };
+  try {
+    const response = await fetch("/api/reactor-token", { method: "POST" });
+    const payload = (await response.json()) as { jwt?: string; error?: string };
 
-  if (!response.ok || !payload.jwt) {
-    throw new Error(payload.error ?? "Reactor did not return a session token.");
+    if (!response.ok || !payload.jwt) {
+      throw new Error(payload.error ?? "Reactor did not return a session token.");
+    }
+
+    return payload.jwt;
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : "Network fetch failed.";
+    throw new Error(`Token Request Error: ${msg}. You can switch to INSTANT MODE for zero-latency local playback.`);
   }
-
-  return payload.jwt;
 }
 
 const LOADING_TIPS = [
@@ -49,6 +54,7 @@ function WorldController({
   const [progressPercent, setProgressPercent] = useState(15);
   const [tipIndex, setTipIndex] = useState(0);
   const [autoStarted, setAutoStarted] = useState(false);
+  const [isStuck, setIsStuck] = useState(false);
 
   useEffect(() => {
     if (phase === "failed") {
@@ -58,9 +64,10 @@ function WorldController({
     }
   }, [phase]);
 
-  // Fast progress counter
+  // Fast progress counter + stuck detector
   useEffect(() => {
     if (internalStatus === "building" || worldState?.phase === "building" || worldState?.phase === "creating") {
+      setIsStuck(false);
       const step = streamMode === "instant" ? 25 : 8;
       const intervalMs = streamMode === "instant" ? 60 : 300;
 
@@ -72,14 +79,20 @@ function WorldController({
         setTipIndex((prev) => (prev + 1) % LOADING_TIPS.length);
       }, 1000);
 
+      // If Cloud GPU takes >20s, surface the Instant Mode escape hatch
+      const stuckTimer = streamMode === "cloud" ? setTimeout(() => setIsStuck(true), 20_000) : null;
+
       return () => {
         clearInterval(progressTimer);
         clearInterval(tipTimer);
+        if (stuckTimer) clearTimeout(stuckTimer);
       };
     } else if (internalStatus === "traveling" || phase === "streaming") {
       setProgressPercent(100);
+      setIsStuck(false);
     } else {
       setProgressPercent(15);
+      setIsStuck(false);
     }
   }, [internalStatus, worldState?.phase, phase, streamMode]);
 
@@ -91,23 +104,40 @@ function WorldController({
     }
   }, [phase, worldState?.phase, autoStarted, internalStatus]);
 
+  // Wraps a promise with a timeout — if cloud hangs, reject early
+  function withTimeout<T>(promise: Promise<T>, ms: number, label: string): Promise<T> {
+    return new Promise((resolve, reject) => {
+      const timer = setTimeout(() =>
+        reject(new Error(`${label} timed out after ${ms / 1000}s. Cloud GPU may be busy — try INSTANT MODE.`)),
+        ms
+      );
+      promise.then(
+        (val) => { clearTimeout(timer); resolve(val); },
+        (err) => { clearTimeout(timer); reject(err); }
+      );
+    });
+  }
+
   async function launchWorld() {
     setError("");
+    setIsStuck(false);
     setInternalStatus("building");
     setProgressPercent(20);
 
+    const timeoutMs = streamMode === "cloud" ? 60_000 : 15_000;
+
     try {
       if (worldState?.phase !== "ready") {
-        await createWorld({
-          prompt,
-          resolution: "480p",
-          layout: "Fast",
-          narrative: "Normal",
-        });
+        await withTimeout(
+          createWorld({ prompt, resolution: "480p", layout: "Fast", narrative: "Normal" }),
+          timeoutMs,
+          "World generation"
+        );
       }
       setProgressPercent(90);
-      await startTravel();
+      await withTimeout(startTravel(), timeoutMs, "Stream start");
       setProgressPercent(100);
+      setIsStuck(false);
       setInternalStatus("traveling");
     } catch (reason) {
       setInternalStatus(null);
@@ -248,13 +278,24 @@ function WorldController({
                   <BrainCircuit size={32} className="spin-pulse" />
                 </div>
                 <strong>GENERATING WORLD {worldTurnIndex} ({streamMode === "instant" ? "INSTANT MODE" : "CLOUD GPU"})</strong>
-                <p className="loading-tip-text">{LOADING_TIPS[tipIndex]}</p>
+                <p className="loading-tip-text">{isStuck ? "CLOUD GPU IS BUSY — TAKING LONGER THAN EXPECTED..." : LOADING_TIPS[tipIndex]}</p>
 
                 <div className="progress-bar-container">
-                  <div className="progress-bar-fill" style={{ width: `${progressPercent}%` }} />
+                  <div className={`progress-bar-fill ${isStuck ? "progress-bar-fill--stuck" : ""}`} style={{ width: `${progressPercent}%` }} />
                 </div>
                 <small className="progress-percent-label">{progressPercent}% COMPLETED</small>
+
+                {isStuck && streamMode === "cloud" ? (
+                  <div className="stuck-escape-banner">
+                    <span>⚠ Cloud GPU is taking too long.</span>
+                    <button type="button" className="stuck-instant-btn" onClick={() => setStreamMode("instant")}>
+                      <Zap size={13} />
+                      SWITCH TO INSTANT (0.1s)
+                    </button>
+                  </div>
+                ) : null}
               </div>
+
             ) : isFailed ? (
               <>
                 <Radio size={24} aria-hidden="true" />
